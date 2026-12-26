@@ -1,0 +1,121 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Supermarkt toevoegen",
+        "data": { "shop": "Supermarkt" }
+      },
+      "catalog": {
+        "title": "Catalogus van {shop}",
+        "description": "De tegels worden opgeslagen in een bestand dat Shopping List Catalog leest. Kies een bestaand bestand om het uit te breiden, of houd de voorgestelde naam voor een nieuw bestand.",
+        "data": { "path": "Catalogusbestand", "interval_days": "Interval voor bijwerken" },
+        "data_description": {
+          "path": "Een .json-bestand, relatief aan de configuratiemap.",
+          "interval_days": "Aantal dagen tussen twee controles op nieuwe productgegevens."
+        }
+      },
+      "import": {
+        "title": "Bestaande tegels gebruiken?",
+        "description": "{path} heeft al {count} tegels met producten van deze supermarkt: {tiles}.\n\nAls je ze importeert, kun je ze hier wijzigen en krijg je een melding als een product verdwijnt.",
+        "data": { "import_tiles": "Deze tegels importeren" }
+      }
+    },
+    "error": {
+      "cannot_connect": "De productgegevens zijn niet beschikbaar: {error}",
+      "invalid_catalog": "Dit bestand kan niet worden gebruikt: {error}",
+      "path_in_use": "Een andere supermarkt gebruikt dit bestand al."
+    },
+    "abort": {
+      "all_shops_configured": "Alle supermarkten zijn al ingesteld.",
+      "already_configured": "Deze supermarkt is al ingesteld."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Automatisch bijwerken",
+        "data": { "interval_days": "Interval voor bijwerken" },
+        "data_description": { "interval_days": "Aantal dagen tussen twee controles op nieuwe productgegevens." }
+      }
+    }
+  },
+  "config_subentries": {
+    "tile": {
+      "entry_type": "Tegel",
+      "initiate_flow": { "user": "Tegel toevoegen", "reconfigure": "Tegel wijzigen" },
+      "step": {
+        "user": {
+          "title": "Tegel toevoegen",
+          "description": "Een tegel is één knop op de kaart. De producten zijn de keuzes achter die knop.",
+          "data": { "category": "Categorie", "title": "Naam van de tegel", "search": "Zoeken", "mode": "Producten" },
+          "data_description": {
+            "category": "Kies een categorie of typ een nieuwe.",
+            "search": "Alle woorden moeten in de productnaam staan. Gebruik -woord om een woord uit te sluiten, * voor willekeurige letters en | tussen alternatieven."
+          }
+        },
+        "reconfigure": {
+          "title": "Tegel wijzigen",
+          "data": { "category": "Categorie", "title": "Naam van de tegel", "search": "Zoeken", "mode": "Producten" },
+          "data_description": {
+            "category": "Kies een categorie of typ een nieuwe.",
+            "search": "Alle woorden moeten in de productnaam staan. Gebruik -woord om een woord uit te sluiten, * voor willekeurige letters en | tussen alternatieven."
+          }
+        },
+        "pick": {
+          "title": "Producten van {title}",
+          "description": "De zoekopdracht vindt {count} producten. Vink de producten aan die je op de tegel wilt. Een vraagteken betekent dat de supermarkt het product niet heeft.",
+          "data": { "products": "Producten" }
+        },
+        "follow": {
+          "title": "Producten van {title}",
+          "description": "De zoekopdracht vindt {count} producten. De tegel toont de eerste en volgt de zoekopdracht bij elke update:\n\n{preview}",
+          "data": { "max_products": "Maximaal aantal producten" }
+        }
+      },
+      "error": {
+        "already_exists": "Deze categorie heeft al een tegel met deze naam.",
+        "invalid_search": "Vul minstens één woord in om op te zoeken.",
+        "no_products": "De zoekopdracht vindt geen producten.",
+        "required": "Dit veld is verplicht.",
+        "too_many_products": "De zoekopdracht vindt {count} producten, het maximum is {limit}. Voeg een woord toe."
+      },
+      "abort": {
+        "entry_not_loaded": "De supermarkt is niet geladen. Probeer het opnieuw als de productgegevens beschikbaar zijn.",
+        "reconfigure_successful": "De tegel is gewijzigd."
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "pick": "De producten houden die ik aanvink",
+        "follow": "De zoekopdracht volgen: nieuwe producten toevoegen en oude automatisch verwijderen"
+      }
+    }
+  },
+  "entity": {
+    "button": { "update_now": { "name": "Nu bijwerken" } },
+    "sensor": {
+      "last_check": { "name": "Laatste controle" },
+      "source_updated": { "name": "Productgegevens bijgewerkt" },
+      "missing_products": { "name": "Ontbrekende producten", "unit_of_measurement": "producten" }
+    }
+  },
+  "exceptions": {
+    "update_failed": { "message": "Het bijwerken is mislukt: {error}" }
+  },
+  "issues": {
+    "catalog_error": {
+      "title": "De catalogus van {shop} kan niet worden opgeslagen",
+      "description": "Het bestand `{path}` is niet gewijzigd: {error}\n\nHerstel of verwijder het bestand. Bij de volgende update, of als je op **Nu bijwerken** drukt, wordt het opnieuw geprobeerd."
+    },
+    "missing_products": {
+      "title": "{shop} heeft sommige producten niet meer",
+      "description": "Deze producten staan nog in je catalogus, maar niet in de productgegevens van {shop}:\n\n{products}\n\nWijzig de tegels op de pagina van de integratie NL Supermarket Catalog."
+    },
+    "source_stale": {
+      "title": "De productgegevens van de supermarkten zijn oud",
+      "description": "De productgegevens zijn voor het laatst bijgewerkt op {date}. Ze komen van het project Checkjebon, dat ze normaal bijna dagelijks bijwerkt.\n\nJe catalogi blijven werken, maar nieuwe en verdwenen producten worden niet opgemerkt."
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a supermarket",
+        "data": { "shop": "Supermarket" }
+      },
+      "catalog": {
+        "title": "Catalog of {shop}",
+        "description": "The tiles are written to a file that Shopping List Catalog reads. Choose an existing file to extend it, or keep the suggested name for a new one.",
+        "data": { "path": "Catalog file", "interval_days": "Update interval" },
+        "data_description": {
+          "path": "A .json file, relative to the configuration directory.",
+          "interval_days": "Number of days between two checks for new product data."
+        }
+      },
+      "import": {
+        "title": "Use the existing tiles?",
+        "description": "{path} already has {count} tiles with products of this supermarket: {tiles}.\n\nWhen you import them, you can change them here and get a notice when a product disappears.",
+        "data": { "import_tiles": "Import these tiles" }
+      }
+    },
+    "error": {
+      "cannot_connect": "The product data is not available: {error}",
+      "invalid_catalog": "This file can not be used: {error}",
+      "path_in_use": "Another supermarket already uses this file."
+    },
+    "abort": {
+      "all_shops_configured": "All supermarkets are already set up.",
+      "already_configured": "This supermarket is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Automatic update",
+        "data": { "interval_days": "Update interval" },
+        "data_description": { "interval_days": "Number of days between two checks for new product data." }
+      }
+    }
+  },
+  "config_subentries": {
+    "tile": {
+      "entry_type": "Tile",
+      "initiate_flow": { "user": "Add tile", "reconfigure": "Change tile" },
+      "step": {
+        "user": {
+          "title": "Add a tile",
+          "description": "A tile is one button on the card. Its products are the choices behind it.",
+          "data": { "category": "Category", "title": "Name of the tile", "search": "Search", "mode": "Products" },
+          "data_description": {
+            "category": "Choose a category or type a new one.",
+            "search": "All words must be in the product name. Use -word to exclude a word, * for any letters, and | between alternatives."
+          }
+        },
+        "reconfigure": {
+          "title": "Change the tile",
+          "data": { "category": "Category", "title": "Name of the tile", "search": "Search", "mode": "Products" },
+          "data_description": {
+            "category": "Choose a category or type a new one.",
+            "search": "All words must be in the product name. Use -word to exclude a word, * for any letters, and | between alternatives."
+          }
+        },
+        "pick": {
+          "title": "Products of {title}",
+          "description": "The search finds {count} products. Tick the products that you want on the tile. A question mark means that the supermarket does not list the product.",
+          "data": { "products": "Products" }
+        },
+        "follow": {
+          "title": "Products of {title}",
+          "description": "The search finds {count} products. The tile shows the first ones, and follows the search at each update:\n\n{preview}",
+          "data": { "max_products": "Maximum number of products" }
+        }
+      },
+      "error": {
+        "already_exists": "This category already has a tile with this name.",
+        "invalid_search": "Enter at least one word to search for.",
+        "no_products": "The search finds no products.",
+        "required": "This field is required.",
+        "too_many_products": "The search finds {count} products, the maximum is {limit}. Add a word."
+      },
+      "abort": {
+        "entry_not_loaded": "The supermarket is not loaded. Try again when its product data is available.",
+        "reconfigure_successful": "The tile is changed."
+      }
+    }
+  },
+  "selector": {
+    "mode": {
+      "options": {
+        "pick": "Keep the products that I tick",
+        "follow": "Follow the search: add new products and remove old ones automatically"
+      }
+    }
+  },
+  "entity": {
+    "button": { "update_now": { "name": "Update now" } },
+    "sensor": {
+      "last_check": { "name": "Last check" },
+      "source_updated": { "name": "Product data updated" },
+      "missing_products": { "name": "Missing products", "unit_of_measurement": "products" }
+    }
+  },
+  "exceptions": {
+    "update_failed": { "message": "The update failed: {error}" }
+  },
+  "issues": {
+    "catalog_error": {
+      "title": "The catalog of {shop} can not be written",
+      "description": "The file `{path}` was not changed: {error}\n\nRepair or remove the file. It is tried again at the next update, or when you press **Update now**."
+    },
+    "missing_products": {
+      "title": "{shop} no longer lists some products",
+      "description": "These products are still in your catalog, but are not in the product data of {shop}:\n\n{products}\n\nChange the tiles on the page of the NL Supermarket Catalog integration."
+    },
+    "source_stale": {
+      "title": "The supermarket product data is old",
+      "description": "The product data was last updated on {date}. It comes from the Checkjebon project, which normally updates it almost daily.\n\nYour catalogs keep working, but new and discontinued products are not noticed."
+    }
+  }
+}
