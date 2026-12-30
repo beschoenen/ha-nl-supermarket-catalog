@@ -215,6 +215,59 @@ async def test_tile_flow(hass, entry, catalog_file, aioclient_mock):
     assert "products" not in subentry.data
 
 
+async def test_order_of_products(hass, entry, catalog_file, aioclient_mock):
+    mock_source(aioclient_mock)
+    await setup(hass, entry)
+    flows = hass.config_entries.subentries
+
+    async def step(result, **data):
+        return await flows.async_configure(result["flow_id"], data)
+
+    def rows(*names):
+        return [{"product": name} for name in names]
+
+    tile = {"category": "Zuivel", "title": "Melk", "search": "melk", "mode": "pick"}
+    result = await flows.async_init((entry.entry_id, "tile"), context={"source": SOURCE_USER})
+    result = await step(result, **tile)
+    result = await step(result, products=["wi2", "wi3"], change_order=True)
+    assert result["step_id"] == "order"
+    products = next(key for key in result["data_schema"].schema if key == "products")
+    ah, campina = "AH Halfvolle melk (1 l)", "Campina Halfvolle melk (1 l)"
+    assert products.default() == rows(ah, campina)
+    result = await step(result, products=[])
+    assert result["errors"] == {"products": "required"}
+    with pytest.raises(InvalidData):
+        await step(result, products=rows("AH Halfvolle melk (0,5 l)"))
+    result = await step(result, products=rows(campina, ah, campina))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    catalog = {"Zuivel": [{"title": "Melk", "types": ["Campina Halfvolle melk", "AH Halfvolle melk [1 l]"]}]}
+    assert json.loads(catalog_file.read_text()) == catalog
+
+    # The new order is the start of the next change, and one product has no order.
+    (subentry,) = entry.subentries.values()
+    result = await entry.start_subentry_reconfigure_flow(hass, subentry.subentry_id)
+    result = await step(result, **tile)
+    products = next(key for key in result["data_schema"].schema if key == "products")
+    assert products.default() == ["wi3", "wi2"]
+    result = await step(result, products=["wi3"], change_order=True)
+    assert result["reason"] == "reconfigure_successful"
+
+
+async def test_order_of_products_with_the_same_name(hass, entry, aioclient_mock):
+    mock_source(aioclient_mock, source(ah=[("AH Friet", f"wi{number}/friet", "600 g") for number in (1, 2)]))
+    await setup(hass, entry)
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, "tile"), context={"source": SOURCE_USER})
+    tile = {"category": "Diepvries", "title": "Friet", "search": "friet", "mode": "pick"}
+    result = await flows.async_configure(result["flow_id"], tile)
+    result = await flows.async_configure(result["flow_id"], {"products": ["wi1", "wi2"], "change_order": True})
+    rows = [{"product": f"AH Friet (600 g) [wi{number}]"} for number in (2, 1)]
+    await flows.async_configure(result["flow_id"], {"products": rows})
+    (subentry,) = entry.subentries.values()
+    assert [product["id"] for product in subentry.data["products"]] == ["wi2", "wi1"]
+
+
 @pytest.mark.parametrize(("count", "step"), [(300, "pick"), (301, "user")])
 async def test_products_always_have_checkboxes(hass, entry, aioclient_mock, count, step):
     products = [(f"Yoghurt {number:03}", f"wi{number}/yoghurt", "1 l") for number in range(count)]

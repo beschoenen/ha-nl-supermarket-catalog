@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,9 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    ObjectSelector,
+    ObjectSelectorConfig,
+    ObjectSelectorField,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -60,6 +64,8 @@ from .source import SourceError, async_get_client
 from .suggestions import SUGGESTED_PRODUCTS, suggested_tiles
 
 PREVIEW_PRODUCTS = 15
+CONF_CHANGE_ORDER = "change_order"
+CONF_PRODUCT = "product"
 
 
 def _interval_selector() -> NumberSelector:
@@ -288,6 +294,7 @@ class TileSubentryFlow(ConfigSubentryFlow):
     def __init__(self) -> None:
         self._tile: dict[str, Any] = {}
         self._current: ConfigSubentry | None = None
+        self._rows: dict[str, tuple[str, str]] = {}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Add a tile."""
@@ -389,6 +396,14 @@ class TileSubentryFlow(ConfigSubentryFlow):
                 products = {
                     key: index.label(index.products[key]) if key in index.products else ticked[key] for key in chosen
                 }
+                if user_input[CONF_CHANGE_ORDER] and len(products) > 1:
+                    # The rows show the value of a select option, not its label.
+                    labels = Counter(options[key] for key in products)
+                    self._rows = {
+                        options[key] if labels[options[key]] == 1 else f"{options[key]} [{key}]": (key, name)
+                        for key, name in products.items()
+                    }
+                    return await self.async_step_order()
                 return self._async_finish({CONF_PRODUCTS: _stored(products)})
             errors[CONF_PRODUCTS] = "required"
         selector = SelectSelector(
@@ -400,9 +415,40 @@ class TileSubentryFlow(ConfigSubentryFlow):
         )
         return self.async_show_form(
             step_id="pick",
-            data_schema=vol.Schema({vol.Required(CONF_PRODUCTS, default=list(ticked)): selector}),
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_PRODUCTS, default=list(ticked)): selector,
+                    vol.Required(CONF_CHANGE_ORDER, default=False): BooleanSelector(),
+                }
+            ),
             errors=errors,
             description_placeholders={"title": self._tile[CONF_TITLE], "count": str(len(found))},
+        )
+
+    async def async_step_order(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Change the order of the ticked products."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            # A row can also be removed or added twice.
+            if products := dict(self._rows[row[CONF_PRODUCT]] for row in user_input[CONF_PRODUCTS]):
+                return self._async_finish({CONF_PRODUCTS: _stored(products)})
+            errors[CONF_PRODUCTS] = "required"
+        product = SelectSelector(SelectSelectorConfig(options=list(self._rows), mode=SelectSelectorMode.DROPDOWN))
+        # The select selector cannot change the order, a list of objects can.
+        selector = ObjectSelector(
+            ObjectSelectorConfig(
+                fields={CONF_PRODUCT: ObjectSelectorField(selector=product, required=True)},
+                multiple=True,
+                label_field=CONF_PRODUCT,
+                translation_key="order",
+            )
+        )
+        rows = [{CONF_PRODUCT: label} for label in self._rows]
+        return self.async_show_form(
+            step_id="order",
+            data_schema=vol.Schema({vol.Required(CONF_PRODUCTS, default=rows): selector}),
+            errors=errors,
+            description_placeholders={"title": self._tile[CONF_TITLE]},
         )
 
     async def async_step_follow(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:

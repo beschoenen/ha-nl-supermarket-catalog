@@ -70,6 +70,11 @@
         "pick": {
           "title": "Products of {title}",
           "description": "The search finds {count} products. Tick the products that you want on the tile. A question mark means that the supermarket does not list the product.",
+          "data": { "products": "Products", "change_order": "Change the order in the next step" }
+        },
+        "order": {
+          "title": "Order of {title}",
+          "description": "Drag the products into the order that you want on the tile.",
           "data": { "products": "Products" }
         },
         "follow": {
@@ -92,6 +97,7 @@
     }
   },
   "selector": {
+    "order": { "fields": { "product": { "name": "Product" } } },
     "mode": {
       "options": {
         "pick": "Keep the products that I tick",

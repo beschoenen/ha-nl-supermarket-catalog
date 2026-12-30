@@ -60,6 +60,9 @@ A tile is one button on the card. Its products are the choices behind the button
 | Keep the products that I tick | The tile keeps your products. You get a repair notice when the supermarket no longer lists a product. |
 | Follow the search | The tile shows the first matches, shortest names first. Each update adds new matches and removes old ones. |
 
+To change the order of ticked products, select **Change the order in the next step** below the products. Then drag the
+products into the correct order.
+
 The card shows a change within approximately 30 seconds.
 
 ### Search
