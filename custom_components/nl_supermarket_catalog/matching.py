@@ -30,12 +30,17 @@ def _words(text: str) -> list[str]:
     return re.findall(r"\w+", text.casefold())
 
 
-def _alternatives(search: str) -> list[tuple[list[str], list[str]]]:
+def _patterns(term: str) -> list[str]:
+    """Split a term in the same words as a name, so that coca-cola finds the words coca and cola."""
+    return re.findall(r"[\w*]+", term)
+
+
+def _alternatives(search: str) -> list[tuple[list[str], list[list[str]]]]:
     parsed = []
     for alternative in search.casefold().split("|"):
         terms = alternative.split()
-        required = [term for term in terms if not term.startswith("-")]
-        excluded = [term[1:] for term in terms if term.startswith("-") and len(term) > 1]
+        required = [pattern for term in terms if not term.startswith("-") for pattern in _patterns(term)]
+        excluded = [patterns for term in terms if term.startswith("-") and (patterns := _patterns(term))]
         if required:
             parsed.append((required, excluded))
     return parsed
@@ -60,7 +65,7 @@ def find_products(products: Iterable[Product], search: str) -> list[Product]:
             return any(fnmatchcase(word, pattern) for word in name_words)
 
         return any(
-            all(has(term) for term in required) and not any(has(term) for term in excluded)
+            all(map(has, required)) and not any(all(map(has, patterns)) for patterns in excluded)
             for required, excluded in alternatives
         )
 

@@ -17,7 +17,17 @@ from .conftest import source
 
 PRODUCTS = [
     Product(str(number), name, "")
-    for number, name in enumerate(["AH Stokbrood", "AH Halfvolle melk", "AH Volle melk", "Tomaten", "Tomaten gepeld"])
+    for number, name in enumerate(
+        [
+            "AH Stokbrood",
+            "AH Halfvolle melk",
+            "AH Volle melk",
+            "Tomaten",
+            "Tomaten gepeld",
+            "Coca-Cola Zero",
+            "L'OR Espresso",
+        ]
+    )
 ]
 
 # How Shopping List Catalog 0.5.0 finds a quantity at the end of a name.
@@ -42,6 +52,10 @@ QUANTITIES = (
         ("tomaten -ge*", ["Tomaten"]),
         ("*brood | volle melk", ["AH Stokbrood", "AH Volle melk"]),
         ("brood", []),
+        ("coca-cola", ["Coca-Cola Zero"]),
+        ("l'or", ["L'OR Espresso"]),
+        ("cola | espresso -coca-cola", ["L'OR Espresso", "Coca-Cola Zero"]),
+        ("zero -coca-cola", []),
         ("-melk", []),
     ],
 )
