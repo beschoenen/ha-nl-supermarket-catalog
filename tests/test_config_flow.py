@@ -1,11 +1,13 @@
 """The setup of shops and tiles."""
 
 import json
+from pathlib import Path
 
 import pytest
 from homeassistant.config_entries import SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 
+from custom_components.nl_supermarket_catalog import suggestions
 from custom_components.nl_supermarket_catalog.const import DOMAIN
 
 from .conftest import downloads, mock_source, setup
@@ -35,6 +37,8 @@ async def test_new_shops_share_one_download(hass, config_dir, aioclient_mock):
         path = f"shopping_catalogs/{path}.json"
         assert result["data_schema"]({})["path"] == path
         result = await configure(hass, result, path=path, interval_days=2)
+        assert result["step_id"] == "suggestions"
+        result = await configure(hass, result)
         assert result["type"] is FlowResultType.CREATE_ENTRY
         assert result["options"] == {"interval_days": 2}
         assert result["description_placeholders"] == {"path": path}
@@ -53,7 +57,9 @@ async def test_import_does_not_change_the_catalog(hass, catalog_file, aioclient_
     result = await configure(hass, result, path="shopping_catalogs/ah.json", interval_days=1)
     assert result["step_id"] == "import"
     assert result["description_placeholders"]["tiles"] == "Melk, Tomaten"
+    # The file already has the only tiles that could be suggested.
     result = await configure(hass, result, import_tiles=accept)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     entry = result["result"]
     assert len(entry.subentries) == tiles
@@ -81,7 +87,64 @@ async def test_shop_errors(hass, entry, catalog_file, config_dir, aioclient_mock
         assert result["errors"] == errors
     mock_source(aioclient_mock)
     result = await configure(hass, result, path="shopping_catalogs/plus.json", interval_days=1)
+    assert result["step_id"] == "suggestions"
+    result = await configure(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY
+
+
+def suggested(result):
+    return {str(key): key.description["suggested_value"] for key in result["data_schema"].schema}
+
+
+async def test_suggested_tiles(hass, catalog_file, aioclient_mock):
+    mock_source(aioclient_mock)
+    result = await start(hass)
+    result = await configure(hass, result, path="shopping_catalogs/ah.json", interval_days=1)
+    # Only tiles with products in this shop, and all of them are ticked.
+    assert suggested(result) == {"produce": ["Tomaten"], "dairy": ["Melk"]}
+    with pytest.raises(InvalidData):
+        await configure(hass, result, dairy=["Kaviaar"])
+    # A category that is not sent has no ticked tiles.
+    result = await configure(hass, result, dairy=["Melk"])
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    (subentry,) = result["result"].subentries.values()
+    assert subentry.title == "Zuivel en eieren: Melk"
+    assert json.loads(catalog_file.read_text()) == {
+        "Zuivel en eieren": [{"title": "Melk", "types": ["AH Halfvolle melk [0,5 l]", "AH Halfvolle melk [1 l]"]}]
+    }
+
+
+async def test_unfinished_setup_does_not_block_a_new_one(hass, config_dir, aioclient_mock):
+    mock_source(aioclient_mock)
+    await start(hass)
+    result = await start(hass)
+    result = await configure(hass, result, path="shopping_catalogs/ah.json", interval_days=1)
+    result = await configure(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    # The unfinished setup is gone, so it can not replace the new shop.
+    assert hass.config_entries.flow.async_progress() == []
+
+
+async def test_suggestions_after_import(hass, catalog_file, aioclient_mock):
+    mock_source(aioclient_mock)
+    catalog_file.write_text(json.dumps({"Zuivel": [{"title": "melk ", "types": ["Campina Halfvolle melk"]}]}))
+    result = await start(hass)
+    result = await configure(hass, result, path="shopping_catalogs/ah.json", interval_days=1)
+    result = await configure(hass, result, import_tiles=True)
+    # A tile with this name exists, in another category.
+    assert suggested(result) == {"produce": ["Tomaten"]}
+    result = await configure(hass, result, produce=["Tomaten"])
+    titles = [subentry.title for subentry in result["result"].subentries.values()]
+    assert titles == ["Zuivel: melk", "Groente en fruit: Tomaten"]
+
+
+def test_every_suggested_field_has_a_label():
+    folder = Path(suggestions.__file__).parent / "translations"
+    categories = {field: category for field, (category, _) in suggestions._TILES.items()}
+    for language in ("en", "nl"):
+        step = json.loads((folder / f"{language}.json").read_text())["config"]["step"]["suggestions"]
+        assert step["data"] == categories
 
 
 async def test_options(hass, entry, aioclient_mock):

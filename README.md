@@ -29,6 +29,11 @@ supermarkets, tiles and products never need a restart.
 2. Select the supermarket.
 3. Select the catalog file and the update interval, from 1 to 30 days.
 4. If the file already has tiles with products of this supermarket, select whether to import them.
+5. Clear the check boxes of the standard tiles that you do not want.
+
+The standard tiles are common groceries, such as milk, bread and coffee. Their names are in Dutch. Each tile follows a
+search and shows a maximum of 6 products. The dialog does not show tiles that the file already has, or tiles without
+products in the supermarket.
 
 Each supermarket has its own catalog file.
 

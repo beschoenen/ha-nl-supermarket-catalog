@@ -19,6 +19,11 @@
         "title": "Bestaande tegels gebruiken?",
         "description": "{path} heeft al {count} tegels met producten van deze supermarkt: {tiles}.\n\nAls je ze importeert, kun je ze hier wijzigen en krijg je een melding als een product verdwijnt.",
         "data": { "import_tiles": "Deze tegels importeren" }
+      },
+      "suggestions": {
+        "title": "Standaardtegels toevoegen?",
+        "description": "Vink de tegels uit die je niet wilt voor {shop}. Elke tegel toont maximaal {limit} producten en volgt een zoekopdracht, zodat de tegel actueel blijft. Je kunt de tegels later wijzigen of verwijderen.",
+        "data": { "produce": "Groente en fruit", "dairy": "Zuivel en eieren", "bread": "Brood en beleg", "meat": "Vlees en vis", "pantry": "Voorraad", "drinks": "Dranken", "household": "Huishouden" }
       }
     },
     "error": {

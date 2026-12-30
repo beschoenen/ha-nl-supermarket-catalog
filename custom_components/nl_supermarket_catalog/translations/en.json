@@ -19,6 +19,11 @@
         "title": "Use the existing tiles?",
         "description": "{path} already has {count} tiles with products of this supermarket: {tiles}.\n\nWhen you import them, you can change them here and get a notice when a product disappears.",
         "data": { "import_tiles": "Import these tiles" }
+      },
+      "suggestions": {
+        "title": "Add standard tiles?",
+        "description": "Untick the tiles that you do not want for {shop}. Each tile shows at most {limit} products and follows a search, so that it stays up to date. You can change or remove the tiles later.",
+        "data": { "produce": "Groente en fruit", "dairy": "Zuivel en eieren", "bread": "Brood en beleg", "meat": "Vlees en vis", "pantry": "Voorraad", "drinks": "Dranken", "household": "Huishouden" }
       }
     },
     "error": {

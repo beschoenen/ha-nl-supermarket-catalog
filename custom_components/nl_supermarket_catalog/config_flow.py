@@ -57,6 +57,7 @@ from .const import (
 from .coordinator import NAME_KEY, TEXT_KEY, SupermarketConfigEntry, ticked_products
 from .matching import ProductIndex, is_valid_search
 from .source import SourceError, async_get_client
+from .suggestions import SUGGESTED_PRODUCTS, suggested_tiles
 
 PREVIEW_PRODUCTS = 15
 # A list with checkboxes is easier to read, a dropdown can be searched.
@@ -130,6 +131,7 @@ class SupermarketConfigFlow(ConfigFlow, domain=DOMAIN):
         self._path = ""
         self._interval = DEFAULT_INTERVAL_DAYS
         self._tiles: list[dict[str, Any]] = []
+        self._suggestions: dict[str, list[dict[str, Any]]] = {}
 
     @staticmethod
     @callback
@@ -153,7 +155,8 @@ class SupermarketConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_abort(reason="all_shops_configured")
         if user_input is not None:
             self._shop = user_input[CONF_SHOP]
-            await self.async_set_unique_id(self._shop)
+            # A dialog that was left open, for example in a closed browser tab, must not block a new one.
+            await self.async_set_unique_id(self._shop, raise_on_progress=False)
             self._abort_if_unique_id_configured()
             return await self.async_step_catalog()
         selector = SelectSelector(SelectSelectorConfig(options=shops, mode=SelectSelectorMode.LIST))
@@ -180,7 +183,11 @@ class SupermarketConfigFlow(ConfigFlow, domain=DOMAIN):
                         raise SourceError(f"There are no products for {SHOPS[self._shop]}.")
                     index = await self.hass.async_add_executor_job(ProductIndex, products)
                     self._tiles = await self.hass.async_add_executor_job(importable_tiles, catalog, index)
-                    return await (self.async_step_import() if self._tiles else self._async_create([]))
+                    taken = {tile["title"].strip().casefold() for tiles in catalog.values() for tile in tiles}
+                    self._suggestions = await self.hass.async_add_executor_job(
+                        suggested_tiles, self._shop, index, taken
+                    )
+                    return await (self.async_step_import() if self._tiles else self.async_step_suggestions())
             except CatalogError as err:
                 errors[CONF_PATH] = "invalid_catalog"
                 placeholders["error"] = str(err)
@@ -207,7 +214,9 @@ class SupermarketConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_import(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Offer to manage the tiles that the file already has."""
         if user_input is not None:
-            return await self._async_create(self._tiles if user_input[CONF_IMPORT] else [])
+            if not user_input[CONF_IMPORT]:
+                self._tiles = []
+            return await self.async_step_suggestions()
         return self.async_show_form(
             step_id="import",
             data_schema=vol.Schema({vol.Required(CONF_IMPORT, default=True): BooleanSelector()}),
@@ -218,7 +227,33 @@ class SupermarketConfigFlow(ConfigFlow, domain=DOMAIN):
             },
         )
 
-    async def _async_create(self, tiles: list[dict[str, Any]]) -> ConfigFlowResult:
+    async def async_step_suggestions(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Offer standard tiles that the file does not have yet."""
+        if user_input is not None or not self._suggestions:
+            chosen = user_input or {}
+            added = [
+                tile
+                for field, tiles in self._suggestions.items()
+                for tile in tiles
+                if tile[CONF_TITLE] in chosen.get(field, [])
+            ]
+            return self._async_create([*self._tiles, *added])
+        schema = {}
+        for field, tiles in self._suggestions.items():
+            titles = [tile[CONF_TITLE] for tile in tiles]
+            # Not a default: that would add the tiles of a category that is sent without a value.
+            schema[vol.Optional(field, description={"suggested_value": titles})] = SelectSelector(
+                SelectSelectorConfig(options=titles, multiple=True, mode=SelectSelectorMode.LIST)
+            )
+        return self.async_show_form(
+            step_id="suggestions",
+            data_schema=vol.Schema(schema),
+            description_placeholders={"shop": SHOPS[self._shop], "limit": str(SUGGESTED_PRODUCTS)},
+        )
+
+    @callback
+    def _async_create(self, tiles: list[dict[str, Any]]) -> ConfigFlowResult:
+        self._abort_if_unique_id_configured()
         return self.async_create_entry(
             title=SHOPS[self._shop],
             data={CONF_SHOP: self._shop, CONF_PATH: self._path},
