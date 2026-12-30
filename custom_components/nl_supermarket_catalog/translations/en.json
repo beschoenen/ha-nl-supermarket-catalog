@@ -1,5 +1,6 @@
 {
   "config": {
+    "create_entry": { "default": "The catalog file is:\n\n```\n{path}\n```\n\nIf Shopping List Catalog does not use this file yet, add that integration, select **Existing JSON file** and paste this path. You can also find the path on the device page of the supermarket." },
     "step": {
       "user": {
         "title": "Add a supermarket",
@@ -96,6 +97,7 @@
   "entity": {
     "button": { "update_now": { "name": "Update now" } },
     "sensor": {
+      "catalog_file": { "name": "Catalog file" },
       "last_check": { "name": "Last check" },
       "source_updated": { "name": "Product data updated" },
       "missing_products": { "name": "Missing products", "unit_of_measurement": "products" }

@@ -36,7 +36,8 @@ If Shopping List Catalog does not use the file yet:
 
 1. Go to **Settings > Devices & services > Add integration > Shopping List Catalog**.
 2. Select **Existing JSON file**.
-3. Enter the path of the catalog file, for example `shopping_catalogs/jumbo.json`.
+3. Enter the path of the catalog file, for example `shopping_catalogs/jumbo.json`. To copy the path, use the last step
+   of the setup, or the **Catalog file** sensor on the device page of the supermarket.
 4. Add a Shopping List Card for the new catalog to your dashboard.
 
 ## Add a tile

@@ -222,6 +222,12 @@ async def test_remove_shop_keeps_the_catalog(hass, entry, catalog_file, aioclien
     assert f"{DOMAIN}.{entry.entry_id}" not in hass_storage
 
 
+async def test_path_of_the_catalog_is_shown(hass, entry, aioclient_mock):
+    mock_source(aioclient_mock)
+    await setup(hass, entry)
+    assert hass.states.get("sensor.albert_heijn_products_catalog_file").state == "shopping_catalogs/ah.json"
+
+
 async def test_unknown_source_date(hass, entry, aioclient_mock):
     mock_source(aioclient_mock, date="?")
     await setup(hass, entry)

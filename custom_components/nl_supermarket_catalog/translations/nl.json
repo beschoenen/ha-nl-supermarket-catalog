@@ -1,5 +1,6 @@
 {
   "config": {
+    "create_entry": { "default": "Het catalogusbestand is:\n\n```\n{path}\n```\n\nGebruikt Shopping List Catalog dit bestand nog niet? Voeg die integratie toe, kies het bestaande JSON-bestand als bron en plak dit pad. Je vindt het pad ook op de apparaatpagina van de supermarkt." },
     "step": {
       "user": {
         "title": "Supermarkt toevoegen",
@@ -96,6 +97,7 @@
   "entity": {
     "button": { "update_now": { "name": "Nu bijwerken" } },
     "sensor": {
+      "catalog_file": { "name": "Catalogusbestand" },
       "last_check": { "name": "Laatste controle" },
       "source_updated": { "name": "Productgegevens bijgewerkt" },
       "missing_products": { "name": "Ontbrekende producten", "unit_of_measurement": "producten" }

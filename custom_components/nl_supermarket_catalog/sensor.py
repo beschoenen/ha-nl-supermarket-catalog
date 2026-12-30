@@ -12,6 +12,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import CONF_PATH
 from .coordinator import ShopData, SupermarketConfigEntry, SupermarketCoordinator
 from .entity import SupermarketEntity
 
@@ -49,11 +50,25 @@ SENSORS = (
 )
 
 
+class CatalogFileSensor(SupermarketEntity, SensorEntity):
+    """The path to enter in Shopping List Catalog."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_icon = "mdi:file-document-outline"
+
+    def __init__(self, coordinator: SupermarketCoordinator) -> None:
+        super().__init__(coordinator, "catalog_file")
+        self._attr_native_value = coordinator.config_entry.data[CONF_PATH]
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: SupermarketConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     """Add the sensors of a shop."""
-    async_add_entities(SupermarketSensor(entry.runtime_data, description) for description in SENSORS)
+    coordinator = entry.runtime_data
+    async_add_entities(
+        [CatalogFileSensor(coordinator), *(SupermarketSensor(coordinator, description) for description in SENSORS)]
+    )
 
 
 class SupermarketSensor(SupermarketEntity, SensorEntity):

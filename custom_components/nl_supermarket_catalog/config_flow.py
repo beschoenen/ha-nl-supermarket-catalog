@@ -222,6 +222,7 @@ class SupermarketConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_create_entry(
             title=SHOPS[self._shop],
             data={CONF_SHOP: self._shop, CONF_PATH: self._path},
+            description_placeholders={"path": self._path},
             options={CONF_INTERVAL: self._interval},
             subentries=[
                 ConfigSubentryData(data=tile, subentry_type=SUBENTRY_TILE, title=_subentry_title(tile), unique_id=None)

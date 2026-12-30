@@ -37,6 +37,7 @@ async def test_new_shops_share_one_download(hass, config_dir, aioclient_mock):
         result = await configure(hass, result, path=path, interval_days=2)
         assert result["type"] is FlowResultType.CREATE_ENTRY
         assert result["options"] == {"interval_days": 2}
+        assert result["description_placeholders"] == {"path": path}
         await hass.async_block_till_done()
         assert json.loads((config_dir / path).read_text()) == {}
     assert downloads(aioclient_mock) == 1
