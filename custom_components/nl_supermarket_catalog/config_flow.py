@@ -60,8 +60,6 @@ from .source import SourceError, async_get_client
 from .suggestions import SUGGESTED_PRODUCTS, suggested_tiles
 
 PREVIEW_PRODUCTS = 15
-# A list with checkboxes is easier to read, a dropdown can be searched.
-MAX_LIST_OPTIONS = 60
 
 
 def _interval_selector() -> NumberSelector:
@@ -393,12 +391,11 @@ class TileSubentryFlow(ConfigSubentryFlow):
                 }
                 return self._async_finish({CONF_PRODUCTS: _stored(products)})
             errors[CONF_PRODUCTS] = "required"
-        mode = SelectSelectorMode.LIST if len(options) <= MAX_LIST_OPTIONS else SelectSelectorMode.DROPDOWN
         selector = SelectSelector(
             SelectSelectorConfig(
                 options=[SelectOptionDict(value=key, label=label) for key, label in options.items()],
                 multiple=True,
-                mode=mode,
+                mode=SelectSelectorMode.LIST,
             )
         )
         return self.async_show_form(

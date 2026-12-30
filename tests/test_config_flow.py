@@ -10,7 +10,7 @@ from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from custom_components.nl_supermarket_catalog import suggestions
 from custom_components.nl_supermarket_catalog.const import DOMAIN
 
-from .conftest import downloads, mock_source, setup
+from .conftest import downloads, mock_source, setup, source
 
 CATALOG = {
     "Zuivel": [{"title": "Melk", "types": ["AH Halfvolle melk", "Campina Halfvolle melk", "Eigen melk"]}],
@@ -213,3 +213,20 @@ async def test_tile_flow(hass, entry, catalog_file, aioclient_mock):
     assert json.loads(catalog_file.read_text()) == catalog
     (subentry,) = entry.subentries.values()
     assert "products" not in subentry.data
+
+
+@pytest.mark.parametrize(("count", "step"), [(300, "pick"), (301, "user")])
+async def test_products_always_have_checkboxes(hass, entry, aioclient_mock, count, step):
+    products = [(f"Yoghurt {number:03}", f"wi{number}/yoghurt", "1 l") for number in range(count)]
+    mock_source(aioclient_mock, source(ah=products))
+    await setup(hass, entry)
+    flows = hass.config_entries.subentries
+    result = await flows.async_init((entry.entry_id, "tile"), context={"source": SOURCE_USER})
+    tile = {"category": "Zuivel", "title": "Yoghurt", "search": "yoghurt", "mode": "pick"}
+    result = await flows.async_configure(result["flow_id"], tile)
+    assert result["step_id"] == step
+    if step == "pick":
+        config = result["data_schema"].schema["products"].config
+        assert (config["mode"], len(config["options"])) == ("list", count)
+    else:
+        assert result["errors"] == {"search": "too_many_products"}
